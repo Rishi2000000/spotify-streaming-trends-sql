@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Audio Features &amp; Streaming Trends SQL — Rishi Kumar | Data Analyst</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #080a0d; --bg-elevated: #0e1217; --bg-card: rgba(15,19,24,0.88);
+      --border: rgba(255,255,255,0.09); --text: #f3f5f7; --text-muted: #a1aab6;
+      --text-subtle: #6e7784; --accent: #34d399; --accent-soft: rgba(52,211,153,0.12);
+      --accent-border: rgba(52,211,153,0.3); --warm: #f59e0b; --warm-soft: rgba(245,158,11,0.12);
+      --sky: #38bdf8; --rose: #fb7185;
+    }
+    :root[data-theme="light"] {
+      --bg: #f6f7f6; --bg-elevated: #ffffff; --bg-card: rgba(255,255,255,0.92);
+      --border: rgba(14,19,24,0.1); --text: #0e1318; --text-muted: #4b5563;
+      --text-subtle: #64707f; --accent: #059669; --accent-soft: rgba(5,150,105,0.09);
+      --accent-border: rgba(5,150,105,0.28); --warm: #d97706; --warm-soft: rgba(217,119,6,0.1);
+      --sky: #0284c7; --rose: #e11d48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55;
+      background-image: radial-gradient(600px circle at 80% 5%, rgba(52,211,153,0.09), transparent 60%);
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer;
+      border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted);
+    }
+    .pill:hover { border-color: var(--accent-border); color: var(--accent); }
+    .pill.primary { background: var(--accent); color: #041b13; border-color: transparent; }
+    .badge {
+      display: inline-block; font-family: ui-monospace, monospace; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 999px;
+      color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-border);
+    }
+    h1 { font-size: clamp(1.7rem, 3.2vw, 2.5rem); margin: 10px 0 8px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--text-muted); max-width: 780px; margin: 0 0 16px; font-size: 15px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .tag {
+      font-family: ui-monospace, monospace; font-size: 11px; padding: 4px 10px;
+      border-radius: 6px; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 26px;
+    }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .kpi-val { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+    .kpi-val.accent { color: var(--accent); }
+    .kpi-val.warm { color: var(--warm); }
+    .kpi-lbl { font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; color: var(--text-subtle); }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-bottom: 26px; }
+    .chart-box { position: relative; height: 290px; }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 26px; }
+    ul.insights { margin: 0; padding-left: 18px; color: var(--text-muted); font-size: 14px; }
+    ul.insights li { margin-bottom: 8px; }
+    pre {
+      margin: 0; padding: 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+      overflow-x: auto; font-size: 12px; color: var(--text-muted); max-height: 290px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; color: var(--text-subtle); }
+    .tbl-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="pill" href="../../index.html">← Portfolio</a>
+        <a class="pill primary" href="https://github.com/rishikumar-sudo/spotify-streaming-trends-sql" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
+        
+      </div>
+      <button id="themeBtn" class="pill" type="button">Toggle Light/Dark</button>
+    </div>
+
+    <span class="badge">SQL + Python · Music Catalog &amp; Audio Profiling</span>
+    <h1>Spotify Audio Features &amp; Streaming Trends SQL</h1>
+    <p class="subtitle">Normalized SQL &amp; Python audio-feature profiling across 9,161 tracks and 2,890 primary artists with milli-dB loudness normalization.</p>
+    <div class="tags"><span class="tag">SQL</span><span class="tag">Window Functions</span><span class="tag">Python</span><span class="tag">Pandas</span><span class="tag">Audio Profiling</span><span class="tag">Schema Design</span></div>
+
+    <section class="kpis"><div class="card"><div class="kpi-val ">9,161</div><div class="kpi-lbl">Tracks Analyzed</div><div class="kpi-sub">2,890 artists</div></div><div class="card"><div class="kpi-val accent">0.674</div><div class="kpi-lbl">Avg Danceability</div><div class="kpi-sub">0-1 index</div></div><div class="card"><div class="kpi-val ">0.636</div><div class="kpi-lbl">Avg Energy</div><div class="kpi-sub">Valence: 0.486</div></div><div class="card"><div class="kpi-val warm">-6.14 dB</div><div class="kpi-lbl">Normalized Loudness</div><div class="kpi-sub">Corrected milli-dB scale</div></div></section>
+
+    <section class="charts">
+      <div class="card">
+        <h2>Catalog Share Across Audio Mood Quadrants</h2>
+        <div class="chart-box"><canvas id="chart1"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Top Artists by Catalog Volume</h2>
+        <div class="chart-box"><canvas id="chart2"></canvas></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Key Analytical Findings &amp; Recommendations</h2>
+        <ul class="insights"><li>Identified and corrected milli-dB scaling anomalies in raw Spotify loudness fields so acoustic thresholds stay accurate.</li><li>Segmented 9,161 tracks into 4 actionable playlist quadrants using energy and valence cutoffs.</li><li>Window-function queries rank catalog share and filter peak workout tracks (energy &gt; 0.85, danceability &gt; 0.72).</li></ul>
+      </div>
+      <div class="card">
+        <h2>Audio Analytics SQL (sql/spotify_analytics_queries.sql)</h2>
+        <pre><code>-- Clean normalized &amp; analytical SQL queries for Spotify Streaming Trends
+-- Note: loudness normalized to dB scale (raw values &lt; -60 scaled by /1000)
+
+-- 1. Catalog distribution across Audio Mood Quadrants
+SELECT
+    mood_quadrant,
+    COUNT(*) AS track_count,
+    ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS catalog_share_pct,
+    ROUND(AVG(danceability), 3) AS avg_danceability,
+    ROUND(AVG(energy), 3) AS avg_energy,
+    ROUND(AVG(loudness), 2) AS avg_loudness_db
+FROM tracks
+GROUP BY mood_quadrant
+ORDER BY track_count DESC;
+
+-- 2. Top Artists by Catalog Volume &amp; Average Audio Profile
+SELECT
+    primary_artist AS artist,
+    COUNT(*) AS catalog_tracks,
+    ROUND(AVG(danceability), 3) AS avg_danceability,
+    ROUND(AVG(energy), 3) AS avg_energy,
+    ROUND(AVG(valence), 3) AS avg_valence
+FROM tracks
+WHERE primary_artist IS NOT NULL AND primary_artist != &#x27;&#x27;
+GROUP BY primary_artist
+HAVING COUNT(*) &gt;= 10
+ORDER BY catalog_tracks DESC
+LIMIT 10;
+
+-- 3. High-Energy Workout &amp; Fitness Recommendations
+SELECT
+    title,
+    primary_artist AS artist,
+    ROUND(energy, 3) AS energy,
+    ROUND(danceability, 3) AS danceability,
+    ROUND(loudness, 2) AS loudness_db
+FROM tracks
+WHERE energy &gt; 0.85
+  AND danceability &gt; 0.72
+  AND loudness &gt; -5.5
+ORDER BY energy DESC, danceability DESC
+LIMIT 10;
+</code></pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Mood Quadrant Audio Metrics</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Mood Quadrant</th><th>Tracks</th><th>Share %</th><th>Avg Danceability</th><th>Avg Energy</th><th>Avg Loudness (dB)</th></tr></thead>
+          <tbody><tr><td>Acoustic / Melancholic</td><td>3323</td><td>36.3%</td><td>0.642</td><td>0.49</td><td>-8.02</td></tr><tr><td>High-Energy Party</td><td>2417</td><td>26.4%</td><td>0.712</td><td>0.781</td><td>-3.57</td></tr><tr><td>Workout / Intense</td><td>2196</td><td>24.0%</td><td>0.645</td><td>0.759</td><td>-5.3</td></tr><tr><td>Chill / Feel-Good</td><td>1225</td><td>13.4%</td><td>0.739</td><td>0.525</td><td>-7.59</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SPEC = {"chart1": {"title": "Catalog Share Across Audio Mood Quadrants", "type": "doughnut", "labels": ["Acoustic / Melancholic", "High-Energy Party", "Workout / Intense", "Chill / Feel-Good"], "datasets": [{"label": "Tracks", "data": [3323, 2417, 2196, 1225]}]}, "chart2": {"title": "Top Artists by Catalog Volume", "type": "bar", "horizontal": true, "labels": ["Taylor Swift", "Drake", "BTS", "Juice WRLD", "Ed Sheeran", "Future", "Post Malone", "Eminem", "Ariana Grande", "The Weeknd"], "datasets": [{"label": "Track Count", "data": [205, 131, 120, 98, 83, 79, 77, 76, 70, 64], "color": "#34d399"}]}};
+    const btn = document.getElementById('themeBtn');
+    const saved = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      renderCharts();
+    });
+
+    let c1, c2;
+    function renderCharts() {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const txt = isLight ? '#4b5563' : '#a1aab6';
+      const grid = isLight ? 'rgba(14,19,24,0.08)' : 'rgba(255,255,255,0.08)';
+      if (c1) c1.destroy();
+      if (c2) c2.destroy();
+
+      const palette = ['#34d399', '#f59e0b', '#38bdf8', '#a78bfa', '#fb7185', '#2dd4bf'];
+      const makeCfg = (ch) => ({
+        type: ch.type,
+        data: {
+          labels: ch.labels,
+          datasets: ch.datasets.map((ds, i) => ({
+            label: ds.label,
+            data: ds.data,
+            backgroundColor: ch.type === 'doughnut' ? palette : (ds.color || palette[i % palette.length] + 'bb'),
+            borderColor: ch.type === 'doughnut' ? 'transparent' : (ds.color || palette[i % palette.length]),
+            borderWidth: ch.type === 'line' ? 2.5 : 1,
+            tension: 0.32,
+            borderRadius: ch.type === 'bar' ? 6 : 0,
+            fill: ch.type === 'line' ? false : true,
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: ch.horizontal ? 'y' : 'x',
+          plugins: {
+            legend: { labels: { color: txt, boxWidth: 12 } }
+          },
+          scales: ch.type === 'doughnut' ? {} : {
+            x: { ticks: { color: txt }, grid: { color: grid } },
+            y: { ticks: { color: txt }, grid: { color: grid } }
+          }
+        }
+      });
+      c1 = new Chart(document.getElementById('chart1'), makeCfg(SPEC.chart1));
+      c2 = new Chart(document.getElementById('chart2'), makeCfg(SPEC.chart2));
+    }
+    renderCharts();
+  </script>
+</body>
+</html>
